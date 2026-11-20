@@ -1,0 +1,33 @@
+name: franceschini-email
+
+services:
+  postgres:
+    container_name: franceschini-email-database
+  smtp:
+    container_name: franceschini-email-smtp
+  usesend:
+    container_name: franceschini-email
+    image: franceschini-email-local:transactional-only
+    # watchdog.mjs starts the server only once Postgres accepts connections, and
+    # exits if /api/health stops answering so restart: always brings it back.
+    command: ["node", "/watchdog/watchdog.mjs", "node", "apps/web/server.js"]
+    environment:
+      - WATCHDOG_URL=http://127.0.0.1:${PORT:-3000}/api/health
+    volumes:
+      - type: bind
+        source: ./watchdog.mjs
+        target: /watchdog/watchdog.mjs
+        read_only: true
+
+volumes:
+  database:
+    external: true
+    name: usesend_database
+  storage:
+    external: true
+    name: usesend_storage
+
+networks:
+  default:
+    external: true
+    name: usesend_default

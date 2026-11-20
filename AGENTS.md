@@ -7,7 +7,8 @@
 - apps/docs: Mintlify docs content.
 - apps/smtp-server: SMTP proxy/server (TypeScript → tsup build).
 - packages/\*: Shared libraries (email-editor, ui, eslint-config, tailwind-config, typescript-config, sdk).
-- docker/: Dev/compose files; .env\* at repo root define configuration.
+- docker/: Dev/compose files; .env\* at repo root define configuration (the root `.env` is for local dev).
+- deploy/: The live stack on the home server (compose + override + watchdog). Run `docker compose` from this folder; its `.env` holds the production values and is never committed.
 
 ## Build, Test, and Development Commands
 
