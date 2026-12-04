@@ -1,5 +1,5 @@
-# Type-check and lint the web app on every push and pull request. A green run on main is what
-# lets the home server deploy that commit (it waits for this workflow before rebuilding the stack).
+# Type-check and lint the web app on every push and pull request; on main, then show the home
+# server's deploy.
 name: CI
 
 on:
@@ -29,3 +29,35 @@ jobs:
       # warnings already in the code.
       - run: pnpm --filter=web exec eslint .
       # Not yet: `pnpm test:web`. Seven unit tests in webhook-service and domain-service fail on main.
+
+  # Shows the deploy in Actions. The home server deploys this commit by itself once the jobs above
+  # pass: it polls GitHub, and nothing here reaches it. It reports on the commit as the status
+  # "autodeploy", and this job waits for that report and passes or fails with it.
+  # The server's log has the full build output: journalctl --user -u autodeploy.
+  deploy:
+    needs: [web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: https://franceschini.email
+    permissions:
+      statuses: read
+    steps:
+      - name: Wait for the home server's deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "The home server deploys ${GITHUB_SHA::7} once the jobs above pass. Waiting for its report..."
+          last=""
+          while :; do
+            s=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses" \
+                  --jq 'map(select(.context == "autodeploy")) | first | select(.) | "\(.state)|\(.description)"' 2>/dev/null || true)
+            if [ -n "$s" ] && [ "$s" != "$last" ]; then echo "$(date -u +%T) ${s#*|}"; last=$s; fi
+            case "${s%%|*}" in
+              success) echo "Deployed ${GITHUB_SHA::7}: ${s#*|}" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              failure|error) echo "::error::Deploy of ${GITHUB_SHA::7} failed: ${s#*|}"; exit 1 ;;
+            esac
+            sleep 10
+          done
