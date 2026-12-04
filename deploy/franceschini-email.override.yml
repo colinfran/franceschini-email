@@ -8,6 +8,10 @@ services:
   usesend:
     container_name: franceschini-email
     image: franceschini-email-local:transactional-only
+    # `docker compose up -d --build` rebuilds this fork's image from the repo (docker/README.md).
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
     # watchdog.mjs starts the server only once Postgres accepts connections, and
     # exits if /api/health stops answering so restart: always brings it back.
     command: ["node", "/watchdog/watchdog.mjs", "node", "apps/web/server.js"]
