@@ -29,9 +29,9 @@ jobs:
             run: pnpm --filter=web exec eslint .
           # No test task yet: seven unit tests in webhook-service and domain-service fail on main.
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # the version in package.json's packageManager
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # the version in package.json's packageManager
+      - uses: actions/setup-node@v7
         with:
           node-version: 22 # the Dockerfile's node:22-alpine
           cache: pnpm
