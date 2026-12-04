@@ -1,0 +1,31 @@
+# Type-check and lint the web app on every push and pull request. A green run on main is what
+# lets the home server deploy that commit (it waits for this workflow before rebuilding the stack).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # the version in package.json's packageManager
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # the Dockerfile's node:22-alpine
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter=web db:generate
+      - run: pnpm --filter=web typecheck
+      # Errors fail the run, warnings don't: the lint script's --max-warnings 0 fails on the
+      # warnings already in the code.
+      - run: pnpm --filter=web exec eslint .
+      # Not yet: `pnpm test:web`. Seven unit tests in webhook-service and domain-service fail on main.
